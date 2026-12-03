@@ -1,234 +1,97 @@
-
 # ML Model Drift Monitor
 
-An interactive machine learning monitoring application that detects changes in incoming data distributions, tracks prediction drift, and evaluates model performance.
+A Python and Streamlit project that compares reference and incoming datasets, flags changes in numerical feature distributions, and reports prediction-distribution and holdout-performance metrics.
 
-Built using Python, Scikit-learn, Pandas, SciPy and Streamlit.
+The repository uses a Random Forest classifier trained on the Breast Cancer Wisconsin dataset supplied by scikit-learn. It is a monitoring demonstration using static batches, not a live production monitoring service.
 
-## Project Overview
+## Features
 
-Machine learning models can experience changes in incoming data after deployment. These changes may affect model predictions and eventually impact performance.
+- Random Forest baseline classifier
+- Feature-level Population Stability Index (PSI)
+- Two-sample Kolmogorov-Smirnov (KS) tests
+- Prediction-distribution comparison
+- Performance metrics when incoming labels are available
+- Streamlit dashboard with an illustrative drift scenario
+- Pytest coverage for PSI and feature comparison behaviour
 
-This project demonstrates a monitoring workflow that compares reference data against incoming data using statistical drift detection techniques.
+## Dataset and model
 
-## Key Features
+The project uses 569 observations and 30 numerical predictors from scikit-learn's Breast Cancer Wisconsin dataset. The baseline model uses a stratified 80/20 train-test split. The training script saves the training partition as reference data and the labelled holdout partition as incoming data.
 
-- Baseline Random Forest classification model
-- Feature distribution monitoring using Population Stability Index (PSI)
-- Statistical comparison using Kolmogorov-Smirnov (KS) tests
-- Prediction distribution monitoring
-- Model performance evaluation
-- Configurable PSI and KS alert thresholds
-- Simulated feature drift scenarios
-- Interactive Streamlit dashboard
-- Automated tests using Pytest
-- CSV export of feature drift results
+The positive class for precision, recall and F1 reporting is malignant (class 0). The data is used for software and statistical experimentation only. It must not be used for clinical diagnosis or medical decisions.
 
-## Technology Stack
+## Detection approach
 
-- Python
-- Pandas and NumPy
-- Scikit-learn
-- SciPy
-- Streamlit
-- Matplotlib
-- Seaborn
-- Joblib
-- Pytest
+### Population Stability Index
 
-## Dataset
+PSI compares the proportion of observations in bins derived from reference-data quantiles. The default alert threshold is 0.20. Thresholds are practical heuristics and should be calibrated for the application and data volume.
 
-The project uses the Breast Cancer Wisconsin dataset available through Scikit-learn.
+### Kolmogorov-Smirnov test
 
-Dataset characteristics:
+The two-sample KS test compares the empirical distributions of each common numerical feature. The default significance level is 0.05.
 
-- 569 observations
-- 30 numerical features
-- 2 classification classes: malignant and benign
+A feature is flagged when PSI reaches its configured threshold or the KS p-value is below its configured significance level. KS p-values are not adjusted for multiple comparisons; when many features are tested, false-positive alerts may increase.
 
-The dataset is used strictly for machine learning experimentation and monitoring demonstrations. This project is not intended for clinical diagnosis or medical decision-making.
+### Prediction and performance monitoring
 
-## Model Training
+Prediction-distribution PSI is calculated separately from feature-level drift. Accuracy, precision, recall, F1-score and ROC-AUC are calculated only when incoming ground-truth labels are available. Feature drift alone does not establish that model performance has degraded.
 
-A Random Forest classifier is trained using a stratified 80:20 train-test split.
-
-The reference dataset contains 455 training observations, while the incoming holdout dataset contains 114 observations.
-
-Baseline evaluation results:
-
-| Metric | Result |
-|---|---:|
-| Accuracy | 93.86% |
-| Precision | 90.70% |
-| Recall | 92.86% |
-| F1-score | 91.76% |
-| ROC-AUC | 99.40% |
-
-Precision, recall and F1-score use malignant as the positive class.
-
-## Drift Detection Methods
-
-### 1. Population Stability Index (PSI)
-
-PSI measures changes in feature distributions between reference and incoming datasets.
-
-The implementation uses quantile-based bins derived from reference data.
-
-Default interpretation:
-
-- PSI below 0.10: generally considered low change
-- PSI from 0.10 to below 0.20: moderate change
-- PSI of 0.20 or higher: alert threshold
-
-These are configurable monitoring heuristics, not universal statistical rules.
-
-### 2. Kolmogorov-Smirnov Test
-
-The two-sample KS test compares the empirical distributions of reference and incoming numerical features.
-
-The default significance level is 0.05.
-
-A feature is flagged when:
-
-- PSI reaches the configured threshold, OR
-- KS p-value falls below the configured significance level.
-
-KS p-values are unadjusted across features. Multiple comparisons can increase false-positive alerts, so results should be interpreted as screening signals.
-
-## Prediction and Performance Monitoring
-
-The application compares prediction distributions between reference and incoming datasets using PSI.
-
-When actual incoming labels are available, it also calculates:
-
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- ROC-AUC
-
-Feature drift, prediction drift and model performance degradation are monitored separately. Feature drift does not necessarily imply prediction drift or reduced model performance.
-
-## Simulated Drift
-
-The dashboard provides two scenarios:
-
-1. Original holdout: monitors the original incoming dataset.
-2. Simulated feature drift: artificially shifts selected feature values to demonstrate how the monitoring system responds.
-
-The simulation is intended to validate alert behaviour, not represent a real production data incident.
-
-## Project Structure
+## Project structure
 
 ```text
-ml-model-drift-monitor/
-|
-|-- app/
-|   |-- streamlit_app.py
-|
-|-- data/
-|   |-- reference_data.csv
-|   |-- incoming_data.csv
-|   |-- baseline_metrics.json
-|   |-- monitoring_metrics.json
-|
-|-- models/
-|   |-- baseline_model.joblib
-|
-|-- reports/
-|
-|-- src/
-|   |-- __init__.py
-|   |-- model_monitor.py
-|   |-- drift_detector.py
-|
-|-- tests/
-|   |-- test_drift_detector.py
-|
-|-- requirements.txt
-|-- README.md
-|-- .gitignore
+app/       Streamlit dashboard
+data/      Reference data, incoming data and metric outputs
+models/    Saved baseline model
+src/       Model training, monitoring and drift calculations
+tests/     Automated tests
 ```
 
-## Installation
+## Setup
 
-Clone the repository:
-
-```bash
-git clone https://github.com/somasundaraman-r/ml-model-drift-monitor.git
-
-cd ml-model-drift-monitor
-```
-
-Create and activate a virtual environment:
-
-Windows:
+Python 3.10 or later is recommended.
 
 ```powershell
-python -m venv venv
-venv\Scripts\activate
-```
-
-Install dependencies:
-
-```bash
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## Run the Application
+## Train the baseline model
 
-Start the Streamlit dashboard from the project root:
+Run from the repository root:
 
-```bash
-python -m streamlit run app/streamlit_app.py
-```
-
-## Train the Baseline Model
-
-To regenerate the model and datasets:
-
-```bash
+```powershell
 python -m src.model_monitor
 ```
 
-## Run Prediction Monitoring
+This creates the model and the reference and incoming CSV files under `models/` and `data/`.
 
-```bash
+## Run monitoring
+
+```powershell
 python -c "from src.model_monitor import monitor_model; print(monitor_model())"
 ```
 
-## Run Automated Tests
+## Launch the dashboard
 
-```bash
-python -m pytest tests/ -v
+```powershell
+streamlit run app/streamlit_app.py
 ```
 
-## Testing Results
+## Run tests
 
-The current automated test suite contains 8 tests covering:
+```powershell
+python -m pytest -q
+```
 
-- Identical distributions
-- Shifted distributions
-- Constant features
-- Constant features with distribution changes
-- Feature comparison
-- Target column exclusion
-- Drift summary calculations
-- Empty input validation
-
-All 8 tests passed during local validation.
+The test suite covers identical and shifted distributions, constant-valued features, feature comparison, target-column exclusion, drift summaries and empty-input handling. Run the command above in the target environment to confirm the current result; test status should not be inferred from the presence of test files.
 
 ## Limitations
 
-- Demonstration uses a static benchmark dataset rather than a live production data stream.
-- Monitoring is performed on manually supplied incoming batches.
-- Prediction performance evaluation requires actual labels.
-- KS p-values are not adjusted for multiple comparisons.
-- Simulated drift does not represent every real-world distribution change.
-- No automated model retraining or production deployment is implemented.
-
-## Author
-
-Somasundaraman R
-
-GitHub: https://github.com/somasundaraman-r
+- Incoming data is a static labelled holdout, not a continuously arriving production stream.
+- The holdout originates from the same dataset and split process as the reference data.
+- KS p-values are unadjusted for multiple comparisons.
+- PSI and KS are distribution-change indicators, not proof of model failure.
+- Simulated drift is illustrative and does not represent every real-world shift.
+- Automated retraining, deployment and alert delivery are outside the current scope.
