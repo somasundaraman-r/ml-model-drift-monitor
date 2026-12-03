@@ -1,0 +1,19 @@
+{
+    "prediction_psi": 5.4e-05,
+    "prediction_drift_detected": false,
+    "reference_prediction_distribution": {
+        "0": 37.36,
+        "1": 62.64
+    },
+    "incoming_prediction_distribution": {
+        "0": 37.72,
+        "1": 62.28
+    },
+    "incoming_performance": {
+        "accuracy": 0.9386,
+        "precision": 0.907,
+        "recall": 0.9286,
+        "f1_score": 0.9176,
+        "roc_auc": 0.994
+    }
+}
